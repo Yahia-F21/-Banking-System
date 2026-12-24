@@ -1,63 +1,113 @@
-# Banking System Testing - Member A
+# Banking System Testing
 
-Black-box testing, white-box testing and UI testing.
+**Course:** Software Testing, Validation, and Verification (`CSE341`, `CSE338`, `CSE225` — Fall 2026)  
+**Instructor:** Dr. Islam El-Maddah
 
-## Folders
+A Java + Maven testing project for a simplified banking system covering **Black-Box**, **White-Box**, **UI**, **State-Based**, **Mutation**, **Integration**, and **TDD** testing.
 
-| Folder | What is inside |
-| --- | --- |
-| `src/main/java/banking` | The given Java code. Do not change it. |
-| `src/test/java/banking` | The JUnit and Selenium tests |
-| `gui` | The three pages: `login.html`, `dashboard.html`, `admin.html` |
-| `docs/Member_A_Report.docx` | The Member A report section |
-| `docs/cfg` | Control Flow Graphs |
-| `docs/coverage` | Coverage report (PDF, text and HTML) |
-| `docs/screenshots` | Screenshots for the UI bug list |
+---
 
-## What you need
+## Team Roles & Scope
 
-- JDK 17 or newer
-- Google Chrome
-- VS Code with the "Extension Pack for Java"
-- Internet for the first run (it downloads JUnit, Selenium and JaCoCo)
+| Member | Role | Testing Scope | Weight |
+| :--- | :--- | :--- | :---: |
+| **Member A** | Requirements & Interface Tester | Black-Box (EP, BVA), White-Box (CFG, branch coverage), UI Testing | 30% + 5% Docs |
+| **Member B** | State & Mutation Tester | State-Based Testing (transition matrix & lifecycle), Mutation Testing (Tasks 1–4) | 30% + 5% Docs |
+| **Member C** | TDD & Integration Lead | TDD (`Client Credit Score Check`), Integration Testing (Mockito), Final Report & Slides | 25% + 5% Docs |
 
-## How to run
+---
 
-1. In VS Code choose File > Open Folder and open this folder.
-2. Open Terminal > New Terminal and run:
+## Project Structure
 
+```text
+Banking System Testing/
+├── pom.xml                                        # Java 17+ / JUnit 5, Mockito, Selenium, JaCoCo, PITest
+├── mvnw / mvnw.cmd                                # Maven Wrapper (Maven 3.9.9)
+├── gui/                                           # Member A: login.html, dashboard.html, admin.html
+├── docs/
+│   ├── Member_A_Report.docx                       # Member A report section
+│   ├── cfg/                                       # Member A Control Flow Graphs
+│   ├── coverage/                                  # Member A coverage report (PDF, text, HTML)
+│   ├── screenshots/                               # Member A screenshots for the UI bug list
+│   └── MemberB_Report.md                          # Member B tables, matrices, mutation score & slide notes
+└── src/
+    ├── main/java/
+    │   ├── banking/
+    │   │   └── BankingSystemCodePackage.java      # Given code used by Member A (do not edit)
+    │   └── com/banking/
+    │       ├── Account.java                       # Original Account class from the project brief (do not edit)
+    │       └── AccountLifecycle.java              # Account lifecycle state machine (Unverified/Verified/Suspended/Closed)
+    └── test/java/
+        ├── banking/                               # Member A tests
+        │   ├── BlackBoxTest.java                  # Equivalence Partitioning and Boundary Value Analysis
+        │   ├── WhiteBoxTest.java                  # Paths and branches from the Control Flow Graphs
+        │   ├── UiTest.java / UiHelper.java        # The three pages, with Selenium
+        │   ├── CodeDefectsTest.java               # Defects in the Java code (fail on purpose)
+        │   └── UiDefectsTest.java                 # Bugs in the pages (fail on purpose)
+        └── com/banking/                           # Member B tests
+            ├── AccountTest.java                   # Mutation Task 1 JUnit suite (also used for Account coverage)
+            ├── StateBasedTest.java                # State-based transitions, actions, lifecycle & defect tests
+            └── mutants/
+                ├── MutantAccount.java             # Test-only interface for executing mutants
+                ├── AccountM1.java ... AccountM8.java  # Manual mutants (M1–M7 killed, M8 equivalent)
+                └── MutationExecutionTest.java     # Runs Task 1 suite across M1–M8 & verifies Mutation Score
 ```
-.\mvnw test
+
+> **Rule for all teammates:** Keep `src/main/java/com/banking/Account.java` and `src/main/java/banking/BankingSystemCodePackage.java` unmodified so tests and coverage baselines stay consistent.
+
+---
+
+## Prerequisites
+
+- **JDK 17 or newer** with `JAVA_HOME` configured
+- **Maven** (or use the included Maven Wrapper `./mvnw` / `.\mvnw.cmd`)
+- **Google Chrome** (for the Selenium UI tests)
+- Internet for the first run (it downloads the dependencies)
+
+---
+
+## How to Run Tests
+
+### Run the full test suite + JaCoCo coverage report
+```powershell
+.\mvnw.cmd test
 ```
+*(macOS/Linux: `./mvnw test`)*
 
-On Mac or Linux: `./mvnw test`
+Tests tagged `defect` fail on purpose, so the normal run skips them.
 
-Expected result: **103 tests, 0 failures**.
-The coverage report is written to `target/site/jacoco/index.html`.
-
-To run only the tests that show the defects:
-
+### Run only the defect tests (they fail on purpose)
+```powershell
+.\mvnw.cmd test -Pdefects
 ```
-.\mvnw test -Pdefects
-```
-
-Expected result: **21 tests, 21 failures**. They fail on purpose.
 Each one checks a requirement that the code or the page does not follow.
+In the VS Code Testing panel, `CodeDefectsTest` and `UiDefectsTest` are red. This is normal.
 
-In the VS Code Testing panel the two classes `CodeDefectsTest` and
-`UiDefectsTest` are also red. This is normal.
+### Run individual test classes
+```powershell
+.\mvnw.cmd test -Dtest=BlackBoxTest            # Member A: Black-Box (39 tests)
+.\mvnw.cmd test -Dtest=WhiteBoxTest            # Member A: White-Box (40 tests)
+.\mvnw.cmd test -Dtest=UiTest                  # Member A: UI with Selenium (24 tests)
+.\mvnw.cmd test -Dtest=AccountTest             # Member B: Mutation Task 1 (10 tests)
+.\mvnw.cmd test -Dtest=StateBasedTest          # Member B: State-Based Testing (20 tests)
+.\mvnw.cmd test -Dtest=MutationExecutionTest   # Member B: Mutation Tasks 3 & 4 (10 tests)
+```
 
-## Test classes
+### View the JaCoCo Code Coverage Report
+After running `test`, open:
+```text
+target/site/jacoco/index.html
+```
 
-| Class | Tests | What it tests |
-| --- | --- | --- |
-| `BlackBoxTest` | 39 | Equivalence Partitioning and Boundary Value Analysis |
-| `WhiteBoxTest` | 40 | Paths and branches from the Control Flow Graphs |
-| `UiTest` | 24 | The three pages, with Selenium |
-| `CodeDefectsTest` | 11 | Defects in the Java code (fail on purpose) |
-| `UiDefectsTest` | 10 | Bugs in the pages (fail on purpose) |
+### Optional: Run PITest Mutation Coverage
+```powershell
+.\mvnw.cmd org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=com.banking.Account" "-DtargetTests=com.banking.AccountTest"
+```
+Reports are generated under `target/pit-reports/`.
 
-## Try the pages by hand
+---
+
+## Member A: Try the Pages by Hand
 
 Open `gui/login.html` in Chrome. Any password of 4 to 8 letters or digits works.
 
@@ -72,3 +122,10 @@ Open `gui/login.html` in Chrome. Any password of 4 to 8 letters or digits works.
 For the admin page, choose Administrator with any ID like ACC-9000.
 To put the demo data back, open the browser console (F12) and run
 `localStorage.clear()`, then refresh.
+
+---
+
+## Documentation
+
+- **Member A (Black-Box, White-Box & UI Testing):** [`docs/Member_A_Report.docx`](docs/Member_A_Report.docx)
+- **Member B (State-Based & Mutation Testing):** [`docs/MemberB_Report.md`](docs/MemberB_Report.md)
