@@ -1,0 +1,21 @@
+body { font-family: Arial, sans-serif; background: #eef1f4; margin: 0; color: #222; }
+.box { background: white; max-width: 460px; margin: 40px auto; padding: 24px; border: 1px solid #ccd3da; border-radius: 8px; }
+.wide { max-width: 860px; }
+h1 { font-size: 24px; margin-top: 0; }
+label { display: block; margin-top: 14px; font-weight: bold; }
+label.radio { display: inline-block; font-weight: normal; margin-right: 16px; }
+input[type=text], input[type=password] { width: 100%; padding: 9px; font-size: 16px; box-sizing: border-box; border: 1px solid #8a949e; border-radius: 4px; }
+button { padding: 10px 14px; margin: 12px 6px 0 0; font-size: 15px; border: 0; border-radius: 4px; background: #1f5f99; color: white; cursor: pointer; }
+button:disabled { background: #c3c9cf; color: #5a6169; cursor: not-allowed; }
+.error { color: #b00020; font-size: 14px; min-height: 18px; margin-top: 4px; }
+.notification { margin-top: 16px; padding: 10px; border: 1px solid #ccd3da; border-radius: 4px; min-height: 20px; }
+.notification.success { background: #e2f3e5; color: #14591f; }
+.notification.fail { background: #fbe3e5; color: #8c0019; }
+.status { padding: 3px 10px; border-radius: 4px; color: white; font-weight: bold; }
+.Verified { background: green; }
+.Suspended { background: orange; color: black; }
+.Closed { background: red; }
+.Unverified { background: gray; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ccd3da; }
+td button { margin-top: 0; padding: 7px 10px; font-size: 14px; }

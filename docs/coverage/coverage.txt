@@ -1,0 +1,25 @@
+CODE COVERAGE REPORT (JaCoCo 0.8.13) - Member A tests
+Tests run: 103, failed: 0
+
+Class                    Branches       Lines         
+Account                  26/37          27/36         
+AccountService           8/8            15/15         
+TransactionProcessor     12/12          9/10          
+ClientController         10/10          20/20         
+Total                    56/67 (83%)    71/81 (87%)   
+
+Method                                                       Branch     Line
+Account.updateStatus(String)                                 0%         0/7
+Account.transfer(Account, double, double)                    100%       9/9
+Account.withdraw(double)                                     100%       6/6
+Account.deposit(double)                                      100%       4/4
+AccountService.findAccount(String)                           100%       5/5
+AccountService.processDeposit(String, double)                100%       3/3
+AccountService.processWithdrawal(String, double)             100%       3/3
+TransactionProcessor.validateTransactionMetrics(double, double, String, int) 100%       9/9
+ClientController.handleTransfer(String, String, double)      100%       8/8
+ClientController.handleDeposit(String, double)               100%       4/4
+ClientController.handleWithdrawal(String, double)            100%       4/4
+
+Not covered here: Account.updateStatus() and setStatus().
+They are the account state changes, tested by Member B (state-based testing).

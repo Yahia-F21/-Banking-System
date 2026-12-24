@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="box wide">
+    <h1>Admin Dashboard</h1>
+    <table>
+      <thead>
+        <tr><th>Account Number</th><th>Owner Name</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <h2>Audit Log</h2>
+    <ul id="auditLog"></ul>
+    <button id="logoutButton" onclick="logout()">Logout</button>
+  </div>
+
+  <script src="bank.js"></script>
+  <script>
+    if (sessionStorage.getItem("role") !== "Administrator") window.location.href = "login.html";
+
+    const ACTIONS = ["Verify", "Suspend", "Close", "Appeal"];
+
+    function showTable() {
+      const accounts = loadAccounts();
+      const rows = document.getElementById("rows");
+      rows.innerHTML = "";
+      for (let i = 0; i < accounts.length; i++) {
+        const account = accounts[i];
+        let buttons = "";
+        for (let j = 0; j < ACTIONS.length; j++) {
+          // a button is enabled only when the transition is legal
+          const off = nextStatus(account.status, ACTIONS[j]) === null ? "disabled" : "";
+          buttons += "<button id='" + ACTIONS[j] + "-" + account.number + "' " + off +
+            " onclick=\"changeStatus('" + account.number + "', '" + ACTIONS[j] + "')\">" + ACTIONS[j] + "</button> ";
+        }
+        rows.innerHTML += "<tr><td>" + account.number + "</td><td>" + account.name + "</td>" +
+          "<td><span id='status-" + account.number + "' class='status " + account.status + "'>" + account.status + "</span></td>" +
+          "<td>" + buttons + "</td></tr>";
+      }
+    }
+
+    function changeStatus(number, action) {
+      const accounts = loadAccounts();
+      const account = findAccount(accounts, number);
+      const oldStatus = account.status;
+      const newStatus = nextStatus(oldStatus, action);
+      const line = document.createElement("li");
+      if (newStatus === null) {
+        line.textContent = action + " on " + number + " blocked (status is " + oldStatus + ")";
+      } else {
+        account.status = newStatus;
+        saveAccounts(accounts);
+        line.textContent = action + " on " + number + ": " + oldStatus + " -> " + newStatus;
+      }
+      document.getElementById("auditLog").appendChild(line);
+      showTable();
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    window.addEventListener("storage", showTable);
+    showTable();
+  </script>
+</body>
+</html>
