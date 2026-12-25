@@ -26,34 +26,32 @@ Banking System Testing/
 ├── gui/                                           # Member A: login.html, dashboard.html, admin.html
 ├── docs/
 │   ├── Member_A_Report.docx                       # Member A report section
+│   ├── reference/                                 # Original combined Java source (not compiled)
 │   ├── cfg/                                       # Member A Control Flow Graphs
 │   ├── coverage/                                  # Member A coverage report (PDF, text, HTML)
 │   ├── screenshots/                               # Member A screenshots for the UI bug list
-│   └── MemberB_Report.md                          # Member B tables, matrices, mutation score & slide notes
+│   └── MemberB_Report.md                          # Member B tables, matrices, defects, mutation score & slides
 └── src/
-    ├── main/java/
-    │   ├── banking/
-    │   │   └── BankingSystemCodePackage.java      # Given code used by Member A (do not edit)
-    │   └── com/banking/
-    │       ├── Account.java                       # Original Account class from the project brief (do not edit)
-    │       └── AccountLifecycle.java              # Account lifecycle state machine (Unverified/Verified/Suspended/Closed)
-    └── test/java/
-        ├── banking/                               # Member A tests
-        │   ├── BlackBoxTest.java                  # Equivalence Partitioning and Boundary Value Analysis
-        │   ├── WhiteBoxTest.java                  # Paths and branches from the Control Flow Graphs
-        │   ├── UiTest.java / UiHelper.java        # The three pages, with Selenium
-        │   ├── CodeDefectsTest.java               # Defects in the Java code (fail on purpose)
-        │   └── UiDefectsTest.java                 # Bugs in the pages (fail on purpose)
-        └── com/banking/                           # Member B tests
-            ├── AccountTest.java                   # Mutation Task 1 JUnit suite (also used for Account coverage)
-            ├── StateBasedTest.java                # State-based transitions, actions, lifecycle & defect tests
-            └── mutants/
-                ├── MutantAccount.java             # Test-only interface for executing mutants
-                ├── AccountM1.java ... AccountM8.java  # Manual mutants (M1–M7 killed, M8 equivalent)
-                └── MutationExecutionTest.java     # Runs Task 1 suite across M1–M8 & verifies Mutation Score
+    ├── main/java/banking/                         # Shared official provided source
+    │   ├── Account.java                           # Bank account: deposit, withdraw, transfer, updateStatus
+    │   ├── AccountService.java                    # Account lookup & transaction service
+    │   ├── ClientController.java                  # GUI action coordination & transfer limit
+    │   └── TransactionProcessor.java              # White-box testing target
+    └── test/java/banking/
+        ├── BlackBoxTest.java                      # Member A: EP and BVA
+        ├── WhiteBoxTest.java                      # Member A: paths and branches
+        ├── UiTest.java / UiHelper.java            # Member A: Selenium
+        ├── CodeDefectsTest.java                   # Member A: intentional failing defect tests
+        ├── UiDefectsTest.java                     # Member A: intentional failing UI defect tests
+        ├── AccountTest.java                       # Member B: mutation baseline (11 tests)
+        ├── StateBasedTest.java                    # Member B: state-based & defect documentation (18 tests)
+        └── mutants/
+            ├── MutantAccount.java                 # Test-only interface
+            ├── AccountM1.java ... AccountM8.java    # Manual mutants (M1–M7 killed, M8 equivalent)
+            └── MutationExecutionTest.java         # Member B: mutation execution & score
 ```
 
-> **Rule for all teammates:** Keep `src/main/java/com/banking/Account.java` and `src/main/java/banking/BankingSystemCodePackage.java` unmodified so tests and coverage baselines stay consistent.
+> **Rule for all teammates:** Keep the shared provided source in `src/main/java/banking/` unmodified so testing baselines stay consistent. Member A's original combined source is preserved in `docs/reference/BankingSystemCodePackage.java` as a reference only; compiling it alongside the four shared classes would create duplicate class definitions. Member A's checked-in coverage reports describe the original combined-source run.
 
 ---
 
@@ -88,8 +86,8 @@ In the VS Code Testing panel, `CodeDefectsTest` and `UiDefectsTest` are red. Thi
 .\mvnw.cmd test -Dtest=BlackBoxTest            # Member A: Black-Box (39 tests)
 .\mvnw.cmd test -Dtest=WhiteBoxTest            # Member A: White-Box (40 tests)
 .\mvnw.cmd test -Dtest=UiTest                  # Member A: UI with Selenium (24 tests)
-.\mvnw.cmd test -Dtest=AccountTest             # Member B: Mutation Task 1 (10 tests)
-.\mvnw.cmd test -Dtest=StateBasedTest          # Member B: State-Based Testing (20 tests)
+.\mvnw.cmd test -Dtest=AccountTest             # Member B: Mutation Task 1 (11 tests)
+.\mvnw.cmd test -Dtest=StateBasedTest          # Member B: State-Based Testing (18 tests)
 .\mvnw.cmd test -Dtest=MutationExecutionTest   # Member B: Mutation Tasks 3 & 4 (10 tests)
 ```
 
@@ -101,7 +99,7 @@ target/site/jacoco/index.html
 
 ### Optional: Run PITest Mutation Coverage
 ```powershell
-.\mvnw.cmd org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=com.banking.Account" "-DtargetTests=com.banking.AccountTest"
+.\mvnw.cmd org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=banking.Account" "-DtargetTests=banking.AccountTest"
 ```
 Reports are generated under `target/pit-reports/`.
 

@@ -2,12 +2,11 @@
 
 **Course:** CSE341 / CSE338 / CSE225 — Software Testing, Validation, and Verification (Fall 2026)  
 **Owner:** Member B — State & Mutation Tester (State-Based 20% + Mutation 10% + Docs 5%)  
-**Code Files:**
-- Original (unmodified): `src/main/java/com/banking/Account.java`
-- Lifecycle state machine: `src/main/java/com/banking/AccountLifecycle.java`
-- Mutation Task 1 JUnit suite (shared with Member A): `src/test/java/com/banking/AccountTest.java`
-- State-Based JUnit suite: `src/test/java/com/banking/StateBasedTest.java`
-- Manual mutants & runner (Tasks 2–4): `src/test/java/com/banking/mutants/AccountM1.java` – `AccountM8.java`, `MutationExecutionTest.java`
+**Code Files (package `banking`):**
+- Original provided classes (unmodified): `src/main/java/banking/Account.java`, `AccountService.java`, `ClientController.java`, `TransactionProcessor.java`
+- Mutation Task 1 JUnit suite (shared with Member A): `src/test/java/banking/AccountTest.java`
+- State-Based JUnit suite: `src/test/java/banking/StateBasedTest.java`
+- Manual mutants & runner (Tasks 2–4): `src/test/java/banking/mutants/AccountM1.java` – `AccountM8.java`, `MutationExecutionTest.java`
 
 ---
 
@@ -16,48 +15,39 @@
 ### 1.1 Account Lifecycle State Diagram
 
 ```
-[Initial] --Register [Valid data]--> Unverified
-Unverified --AdminVerify [KYC verified]--> Verified
-Unverified --AdminReject [Invalid/Timeout]--> Closed
-Verified   --Violation [Fraud/Policy]--> Suspended
-Verified   --AdminClose [Request/Compliance]--> Closed
-Suspended  --Appeal [Appeal & fee paid]--> Verified
-Suspended  --AdminClose [Permanent ban]--> Closed
+Unverified --Verify--> Verified --Violation--> Suspended --AdminAction--> Closed
+Unverified --AdminAction--> Closed   |   Verified --AdminAction--> Closed
+Suspended  --Appeal--> Verified
 ```
+
+*(Note: In the provided `banking.Account` code, `updateStatus(trigger)` implements the 4 triggers `"Verify"`, `"Violation"`, `"AdminAction"`, and `"Appeal"`. In the supplementary specification document, these map to `AdminVerify`, `Violation`, `AdminClose` / `AdminReject`, and `Appeal`.)*
 
 ### 1.2 Complete State Transition & Action Matrix
 
-Every account state crossed with every lifecycle event and banking action:
+Every account state crossed with every `updateStatus(trigger)` event and banking action on `banking.Account`:
 
-| Current State | Event / Action | Guard / Condition | Expected Result | Target State |
+| Current State | Event / Action | Expected Behavior (Spec) | Actual Behavior (`banking.Account`) | Target State |
 | :--- | :--- | :--- | :--- | :--- |
-| **[Initial]** | `Register` | Valid name & balance >= 0 | Allowed; account created | **Unverified** |
-| **[Initial]** | `Register` | Blank name or balance < 0 | Blocked (`IllegalArgumentException`) | *(none)* |
-| **Unverified** | `AdminVerify` | KYC documents verified (`true`) | Allowed (`true`) | **Verified** |
-| **Unverified** | `AdminVerify` | KYC not verified (`false`) | Blocked (`false`) | **Unverified** |
-| **Unverified** | `AdminReject` | Invalid docs / timeout (`true`) | Allowed (`true`) | **Closed** |
-| **Unverified** | `AdminReject` | Guard false (`false`) | Blocked (`false`) | **Unverified** |
-| **Unverified** | `Violation` | — | Illegal transition (`false`) | **Unverified** |
-| **Unverified** | `Appeal` | — | Illegal transition (`false`) | **Unverified** |
-| **Unverified** | `AdminClose` | — | Illegal transition (`false`) | **Unverified** |
-| **Unverified** | `Deposit / Withdraw / Transfer` | — | Illegal action (`false`), balance unchanged | **Unverified** |
-| **Unverified** | `View Statement` | — | Unavailable message | **Unverified** |
-| **Verified** | `Violation` | Fraud / policy violation | Allowed (`true`) | **Suspended** |
-| **Verified** | `AdminClose` | Client request / compliance | Allowed (`true`) | **Closed** |
-| **Verified** | `AdminVerify / AdminReject / Appeal` | — | Illegal transition (`false`) | **Verified** |
-| **Verified** | `Deposit` | `amount > 0` | Allowed (`true`), balance += amount | **Verified** |
-| **Verified** | `Withdraw` | `0 < amount <= balance` | Allowed (`true`), balance -= amount | **Verified** |
-| **Verified** | `Transfer` | Target Verified, `0 < amount <= min(balance, 1000)` | Allowed (`true`), funds moved | **Verified** |
-| **Verified** | `View Statement` | — | Allowed (shows client, status, balance) | **Verified** |
-| **Suspended** | `Appeal` | Appeal submitted & fee paid (`true`) | Allowed (`true`) | **Verified** |
-| **Suspended** | `Appeal` | Fee not paid (`false`) | Blocked (`false`) | **Suspended** |
-| **Suspended** | `AdminClose` | Unresolved violation / ban | Allowed (`true`) | **Closed** |
-| **Suspended** | `AdminVerify / AdminReject / Violation` | — | Illegal transition (`false`) | **Suspended** |
-| **Suspended** | `Deposit / Withdraw / Transfer` | — | Illegal action (`false`, view-only), balance unchanged | **Suspended** |
-| **Suspended** | `View Statement` | — | Allowed (view-only mode) | **Suspended** |
-| **Closed** | `AdminVerify / AdminReject / Violation / Appeal / AdminClose` | — | Illegal transition (`false`, terminal state) | **Closed** |
-| **Closed** | `Deposit / Withdraw / Transfer` | — | Illegal action (`false`, permanently blocked) | **Closed** |
-| **Closed** | `View Statement` | — | Allowed (view-only mode) | **Closed** |
+| **Unverified** | `updateStatus("Verify")` | Allowed → Verified | Status becomes `"Verified"` | **Verified** |
+| **Unverified** | `updateStatus("AdminAction")` | Allowed (AdminReject) → Closed | Status becomes `"Closed"` | **Closed** |
+| **Unverified** | `updateStatus("Violation")` | Illegal transition | Ignored; stays `"Unverified"` | **Unverified** |
+| **Unverified** | `updateStatus("Appeal")` | Illegal transition | Ignored; stays `"Unverified"` | **Unverified** |
+| **Unverified** | `deposit / withdraw / transfer` | Illegal (no transactions permitted) | **DEFECT-02:** All 3 return `true`! | **Unverified** |
+| **Verified** | `updateStatus("Violation")` | Allowed → Suspended | Status becomes `"Suspended"` | **Suspended** |
+| **Verified** | `updateStatus("AdminAction")` | Allowed → Closed | Status becomes `"Closed"` | **Closed** |
+| **Verified** | `updateStatus("Verify" / "Appeal")` | Illegal transition | Ignored; stays `"Verified"` | **Verified** |
+| **Verified** | `deposit(amount > 0)` | Allowed, balance += amount | Returns `true`, balance updated | **Verified** |
+| **Verified** | `withdraw(0 < amount <= balance)` | Allowed, balance -= amount | Returns `true`, balance updated | **Verified** |
+| **Verified** | `transfer(target, 0 < amt <= min(bal, 1000))` | Allowed if target not Closed | Returns `true`, funds moved | **Verified** |
+| **Suspended** | `updateStatus("Appeal")` | Allowed → Verified | Status becomes `"Verified"` | **Verified** |
+| **Suspended** | `updateStatus("AdminAction")` | Allowed → Closed | Status becomes `"Closed"` | **Closed** |
+| **Suspended** | `updateStatus("Verify" / "Violation")` | Illegal transition | Ignored; stays `"Suspended"` | **Suspended** |
+| **Suspended** | `withdraw()` / `transfer()` | Illegal (view-only) | Returns `false`, balance unchanged | **Suspended** |
+| **Suspended** | `deposit(amount > 0)` | Illegal (view-only per State Table) | **DEFECT-01:** Returns `true`, balance increases! | **Suspended** |
+| **Suspended** | `getBalance()` / `getStatus()` | Allowed (view-only) | Returns balance & status | **Suspended** |
+| **Closed** | `updateStatus("Verify" / "Violation" / "Appeal")` | Illegal (terminal state) | Ignored; stays `"Closed"` | **Closed** |
+| **Closed** | `deposit / withdraw / transfer` | Illegal (permanently blocked) | Returns `false`, balance unchanged | **Closed** |
+| **Closed** | `getBalance()` / `getStatus()` | Allowed (view-only) | Returns balance & status | **Closed** |
 
 ---
 
@@ -65,36 +55,34 @@ Every account state crossed with every lifecycle event and banking action:
 
 | Test ID | Precondition | Input / Action | Expected Result | Actual Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **ST01** | Initial | `register("John Doe", 500.0)` | Status = `Unverified`, balance = `500.0` | Status = `Unverified`, balance = `500.0` | Pass |
-| **ST02** | Initial | `register("", 100.0)` / `register("John", -50.0)` | Throws `IllegalArgumentException` | Threw `IllegalArgumentException` | Pass |
-| **ST03** | `Unverified`, bal `500` | `adminVerify(false)` then `adminVerify(true)` | `false` (stays `Unverified`), then `true` (`Verified`) | `false` (`Unverified`), then `true` (`Verified`) | Pass |
-| **ST04** | `Unverified`, bal `0` | `adminReject(false)` then `adminReject(true)` | `false` (stays `Unverified`), then `true` (`Closed`) | `false` (`Unverified`), then `true` (`Closed`) | Pass |
-| **ST05** | `Verified`, bal `1000` | `violation()` | `true`, status = `Suspended` | `true`, status = `Suspended` | Pass |
-| **ST06** | `Verified`, bal `1000` | `adminClose()` | `true`, status = `Closed` | `true`, status = `Closed` | Pass |
-| **ST07** | `Suspended`, bal `1000` | `appeal(false)` then `appeal(true)` | `false` (`Suspended`), then `true` (`Verified`) | `false` (`Suspended`), then `true` (`Verified`) | Pass |
-| **ST08** | `Suspended`, bal `1000` | `adminClose()` | `true`, status = `Closed` | `true`, status = `Closed` | Pass |
-| **ST09** | `Unverified` | `violation()`, `appeal(true)`, `adminClose()` | All `false`; status remains `Unverified` | All `false`; status = `Unverified` | Pass |
-| **ST10** | `Verified` | `adminVerify(true)`, `adminReject(true)`, `appeal(true)` | All `false`; status remains `Verified` | All `false`; status = `Verified` | Pass |
-| **ST11** | `Suspended` | `adminVerify(true)`, `adminReject(true)`, `violation()` | All `false`; status remains `Suspended` | All `false`; status = `Suspended` | Pass |
-| **ST12** | `Closed` | All 5 transition events including `appeal(true)` | All `false`; status remains `Closed` | All `false`; status = `Closed` | Pass |
-| **ST13** | `Unverified`, bal `500` | `deposit(100)`, `withdraw(100)`, `transfer(target, 100)` | All `false`; balance stays `500.0` | All `false`; balance = `500.0` | Pass |
-| **ST14** | `Verified`, bal `1500` | `deposit(500)`, `withdraw(300)`, `transfer(1000)`, `transfer(1000.01)` | First 3 `true` (bal `700.0`); over-limit transfer `false` | First 3 `true` (bal `700.0`); over-limit `false` | Pass |
-| **ST15** | `Suspended`, bal `1000` | `withdraw(100)`, `transfer(100)`, `deposit(100)`, `viewStatement()` | Transactions all `false` (bal `1000.0`); view allowed | Transactions all `false` (bal `1000.0`); statement shown | Pass |
-| **ST16** | `Closed`, bal `1000` | `deposit(100)`, `withdraw(100)`, `transfer(100)`, `viewStatement()` | Transactions all `false` (bal `1000.0`); view allowed | Transactions all `false` (bal `1000.0`); statement shown | Pass |
-| **ST17** | Initial | `register -> verify -> deposit -> violation -> appeal -> withdraw -> close` | Transitions & actions follow rules; closed blocks further ops | Final status `Closed`, balance `800.0`, appeal blocked | Pass |
-| **ST18** | Initial | `register -> verify -> violation -> adminClose -> appeal(true)` | Ends in `Closed`; subsequent `appeal` returns `false` | Status `Closed`; `appeal` returned `false` | Pass |
+| **ST01** | `Unverified`, bal `500` | `updateStatus("Verify")` | Status = `Verified` | Status = `Verified` | Pass |
+| **ST02** | `Verified`, bal `1000` | `updateStatus("Violation")` | Status = `Suspended` | Status = `Suspended` | Pass |
+| **ST03** | `Verified`, bal `1000` | `updateStatus("AdminAction")` | Status = `Closed` | Status = `Closed` | Pass |
+| **ST04** | `Suspended`, bal `1000` | `updateStatus("Appeal")` | Status = `Verified` | Status = `Verified` | Pass |
+| **ST05** | `Suspended`, bal `1000` | `updateStatus("AdminAction")` | Status = `Closed` | Status = `Closed` | Pass |
+| **ST06** | `Unverified`, bal `0` | `updateStatus("AdminAction")` | Status = `Closed` | Status = `Closed` | Pass |
+| **ST07** | `Unverified` | `Violation`, `Appeal`, `UnknownTrigger` | Stays `Unverified` | Stays `Unverified` | Pass |
+| **ST08** | `Verified` | `Verify`, `Appeal`, `UnknownTrigger` | Stays `Verified` | Stays `Verified` | Pass |
+| **ST09** | `Suspended` | `Verify`, `Violation`, `UnknownTrigger` | Stays `Suspended` | Stays `Suspended` | Pass |
+| **ST10** | `Closed` | `Verify`, `Violation`, `Appeal`, `AdminAction`, `Unknown` | Stays `Closed` (terminal) | Stays `Closed` | Pass |
+| **ST11** | `Verified`, bal `1500` | `deposit(500)`, `withdraw(300)`, `transfer(1000)`, invalid transfers (`0`, `> bal`, `1000.01`, `Closed`/`null` target) | Valid ops `true` (bal `700`); invalid transfers `false` | Valid ops `true` (bal `700`); invalid transfers `false` | Pass |
+| **ST12** | `Suspended`, bal `1000` | `withdraw(100)`, `transfer(target, 100, 1000)` | Both `false`; balance stays `1000.0`; getters work | Both `false`; balance = `1000.0`; status = `Suspended` | Pass |
+| **ST13** | `Closed`, bal `1000` | `deposit(100)`, `withdraw(100)`, `transfer(target, 100, 1000)` | All 3 `false`; balance stays `1000.0` | All 3 `false`; balance = `1000.0` | Pass |
+| **ST14** | `Unverified`, bal `500` | `Verify -> deposit -> Violation -> withdraw/transfer -> Appeal -> withdraw/transfer -> AdminAction -> Appeal/ops` | Transitions & actions follow lifecycle; final bal `500.0` | Final status `Closed`, bal `500.0`, `Appeal` ignored | Pass |
+| **ST15** | `Unverified`, bal `300` | `Verify -> Violation -> AdminAction -> Appeal -> withdraw(50)` | Ends `Closed`; `Appeal` ignored; `withdraw` returns `false` | Status `Closed`; `withdraw` returned `false` | Pass |
 
 ### 1.4 Key Question: What happens if a Suspended account tries a transaction?
 
-- **Expected (per State Table & Lifecycle Spec):** The account is in **View-only** mode. `withdraw()` and `transfer()` (and `deposit()` under strict view-only enforcement) must be rejected (`false`), the balance must remain completely unchanged, and the account must stay in `Suspended` state until an `Appeal` (with fee paid) transitions it back to `Verified`. Viewing the balance/statement remains allowed.
-- **Test Evidence (`ST15`):** Executing `withdraw(100)`, `transfer(target, 100)`, and `deposit(100)` on a `Suspended` account with `$1,000.00` returned `false` for all three, kept balance at `$1,000.00`, and still allowed `viewStatement()`.
+- **Withdraw & Transfer (`ST12`):** Blocked immediately (`return false`). Neither the source nor target balance changes, and the account remains `Suspended` with read-only access (`getBalance()`, `getStatus()`) still working until an `"Appeal"` restores it to `Verified`.
+- **Deposit (`DEFECT-01`):** In the provided `Account.java`, `deposit()` only checks `status.equals("Closed") || amount <= 0` and **fails to check `"Suspended"`**, so `deposit(100)` unexpectedly returns `true` and adds to the balance even though the State-Based Testing table specifies `Suspended` as **View only**.
 
-### 1.5 Spec-vs-Code Defects Found in Provided `Account.java`
+### 1.5 Spec-vs-Code Defects Found in Provided `banking.Account`
 
-Testing the provided `Account.java` snippet against the State Specification uncovered **2 defects** (documented in `StateBasedTest$ProvidedAccountDefects`):
+Testing `banking.Account` directly against the project specifications uncovered **3 real defects** (verified by `StateBasedTest$ProvidedAccountDefects`):
 
-1. **DEFECT-01 (Deposit allowed in `Suspended`):** `Account.deposit()` checks `if (status.equals("Closed") || amount <= 0)` and omits `"Suspended"`. Calling `deposit(100)` on a `Suspended` account returns `true` and changes the balance from `1000.0` to `1100.0`, contradicting the State-Based Testing table which lists `Suspended` as **"View only"**.
-2. **DEFECT-02 (Transactions allowed in `Unverified`):** Neither `Account.deposit()` nor `Account.withdraw()` checks for `"Unverified"`. Calling `deposit(100)` and `withdraw(50)` on an `Unverified` account both return `true`, contradicting Section 3 (*"Unverified: Initial state upon registration. No deposits or withdrawals permitted."*).
+1. **DEFECT-01 — Deposit allowed when `Suspended`:** `Account.deposit()` checks `if (status.equals("Closed") || amount <= 0)` and omits `"Suspended"`. Depositing `100.0` on a `Suspended` account returns `true` (balance `1000.0 → 1100.0`), violating the State Table which marks `Suspended` as **"View only"**.
+2. **DEFECT-02 — All transactions allowed when `Unverified`:** `deposit()`, `withdraw()`, and `transfer()` never check `status.equals("Unverified")`. An `Unverified` account can deposit, withdraw, and transfer money, violating Section 3 (*"Unverified: Initial state upon registration. No deposits or withdrawals permitted."*).
+3. **DEFECT-03 — Transfer allowed into a `Suspended` target account:** `Account.transfer()` only checks `targetAccount.getStatus().equals("Closed")` and then calls `targetAccount.deposit(amount)`. Because of DEFECT-01, transferring money into a `Suspended` account succeeds (`return true`) and modifies the suspended account's balance.
 
 ---
 
@@ -102,7 +90,7 @@ Testing the provided `Account.java` snippet against the State Specification unco
 
 ### Task 1 — Original Test Suite Results (`AccountTest.java`)
 
-All 10 test cases executed against the unmodified `Account.java` (yielding **100% line coverage** and **100% branch coverage** on `Account.java` via JaCoCo):
+All 11 test cases executed against the unmodified `banking.Account` (combined with `StateBasedTest`, JaCoCo reports **100% instruction, 100% line, 100% method, and 100% branch coverage** on `banking.Account`):
 
 | Test ID | Precondition | Input | Expected Result | Actual Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -115,24 +103,25 @@ All 10 test cases executed against the unmodified `Account.java` (yielding **100
 | **MT07** | `Closed`, balance = `1000.0` | `deposit(100.0)` | `false`, balance = `1000.0` | `false`, balance = `1000.0` | Pass |
 | **MT08** | `Closed`, balance = `1000.0` | `withdraw(100.0)` | `false`, balance = `1000.0` | `false`, balance = `1000.0` | Pass |
 | **MT09** | `Verified`, balance = `1000.0` | `withdraw(1000.0)` | `true`, balance = `0.0` | `true`, balance = `0.0` | Pass |
-| **MT10** | `Verified`, balance = `500.0` | `setStatus("Suspended")`, `withdraw(50.0)` | `false`, balance = `500.0` | `false`, balance = `500.0` | Pass |
+| **MT10** | `Verified`, balance = `1000.0` | `withdraw(0.0)`, `withdraw(-50.0)` | `false`, balance = `1000.0` | `false`, balance = `1000.0` | Pass |
+| **MT11** | `Verified`, balance = `500.0` | `setStatus("Suspended")`, `withdraw(50.0)` | `false`, balance = `500.0` | `false`, balance = `500.0` | Pass |
 
 ---
 
 ### Task 2 — Manual Mutants Created (`M1` – `M8`)
 
-Each mutant introduces exactly one small syntactic change to `Account.java` and lives in `src/test/java/com/banking/mutants/`:
+Each mutant introduces one small syntactic change to `banking.Account` and lives in `src/test/java/banking/mutants/`:
 
 | Mutant ID | Mutation Target | Original Statement | Mutated Statement | Defect Represented | Detecting Test Input |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **M1** | Deposit boundary | `if (status.equals("Closed") \|\| amount <= 0) return false;` | `if (status.equals("Closed") \|\| amount < 0) return false;` | Allows zero-value deposits (`amount == 0`) | `MT03`: `deposit(0.0)` on `Verified` |
-| **M2** | Deposit status check | `if (status.equals("Closed") \|\| amount <= 0) return false;` | `if (amount <= 0) return false;` | Removes `Closed` check; allows depositing into closed accounts | `MT07`: `deposit(100.0)` on `Closed` |
+| **M1** | Deposit boundary | `if (status.equals("Closed") \|\| amount <= 0)` | `if (status.equals("Closed") \|\| amount < 0)` | Allows zero-value deposits (`amount == 0`) | `MT03`: `deposit(0.0)` on `Verified` |
+| **M2** | Deposit status check | `if (status.equals("Closed") \|\| amount <= 0)` | `if (amount <= 0)` | Removes `Closed` check; allows depositing into closed accounts | `MT07`: `deposit(100.0)` on `Closed` |
 | **M3** | Deposit calculation | `balance += amount;` | `balance -= amount;` | Subtracts deposited money instead of adding it | `MT01`: `deposit(200.0)` on `Verified` (bal `1000`) |
-| **M4** | Withdrawal boundary | `if (amount > balance) return false;` | `if (amount >= balance) return false;` | Off-by-one boundary error; blocks withdrawing full available balance | `MT09`: `withdraw(1000.0)` on `Verified` (bal `1000`) |
-| **M5** | Withdrawal Suspended check | `if (status.equals("Closed") \|\| status.equals("Suspended")) return false;` | `if (status.equals("Closed")) return false;` | Removes `Suspended` check; allows withdrawals from suspended accounts | `MT06`: `withdraw(100.0)` on `Suspended` |
+| **M4** | Withdrawal boundary | `if (amount > balance)` | `if (amount >= balance)` | Off-by-one boundary bug; blocks withdrawing exact available balance | `MT09`: `withdraw(1000.0)` on `Verified` (bal `1000`) |
+| **M5** | Withdrawal Suspended check | `if (status.equals("Closed") \|\| status.equals("Suspended") \|\| amount <= 0)` | `if (status.equals("Closed") \|\| amount <= 0)` | Removes `Suspended` check; allows withdrawals from suspended accounts | `MT06`: `withdraw(100.0)` on `Suspended` |
 | **M6** | Withdrawal calculation | `balance -= amount;` | `balance += amount;` | Adds withdrawn amount to balance instead of subtracting it | `MT02`: `withdraw(200.0)` on `Verified` (bal `1000`) |
-| **M7** | Withdrawal Closed check | `if (status.equals("Closed") \|\| status.equals("Suspended")) return false;` | `if (status.equals("Suspended")) return false;` | Removes `Closed` check; allows withdrawals from closed accounts | `MT08`: `withdraw(100.0)` on `Closed` |
-| **M8** | Withdrawal relational swap | `if (amount > balance) return false;` | `if (balance < amount) return false;` | None (semantically equivalent relational rewrite) | None (cannot be killed in valid numeric domain) |
+| **M7** | Withdrawal Closed check | `if (status.equals("Closed") \|\| status.equals("Suspended") \|\| amount <= 0)` | `if (status.equals("Suspended") \|\| amount <= 0)` | Removes `Closed` check; allows withdrawals from closed accounts | `MT08`: `withdraw(100.0)` on `Closed` |
+| **M8** | Withdrawal relational swap | `if (amount > balance)` | `if (balance < amount)` | None (semantically equivalent relational rewrite) | None (cannot be killed in valid numeric domain) |
 
 ---
 
@@ -147,10 +136,10 @@ Each mutant introduces exactly one small syntactic change to `Account.java` and 
 | **M5** | `MT06`: `Suspended`, bal `1000`, `withdraw(100.0)` | `false`, bal `1000.0` | `true`, bal `900.0` | **Killed** |
 | **M6** | `MT02`: `Verified`, bal `1000`, `withdraw(200.0)` | `true`, bal `800.0` | `true`, bal `1200.0` | **Killed** |
 | **M7** | `MT08`: `Closed`, bal `1000`, `withdraw(100.0)` | `false`, bal `1000.0` | `true`, bal `900.0` | **Killed** |
-| **M8** | All tests (`MT01`–`MT09`) | All pass | All pass (identical outputs) | **Equivalent** |
+| **M8** | All tests (`MT01`–`MT10`) | All pass | All pass (identical outputs) | **Equivalent** |
 
 **Justification for Equivalent Mutant (`M8`):**  
-For every finite real number pair `(amount, balance)` in the valid monetary input domain, `amount > balance` is mathematically identical to `balance < amount`. Both expressions return the exact same boolean value on every valid input, so no test case can produce a differing observable output. Therefore, `M8` is strictly equivalent and excluded from the denominator.
+For every finite numeric pair `(amount, balance)` in the valid monetary input domain, `amount > balance` is mathematically identical to `balance < amount`. Both expressions evaluate identically on every valid input, so no test case can detect any observable difference. Therefore, `M8` is strictly equivalent and excluded from the denominator.
 
 ---
 
@@ -169,14 +158,27 @@ $$\text{Mutation Score} = \frac{100 \times 7}{8 - 1} = \frac{700}{7} = \mathbf{1
 
 ---
 
-## Part 3: Presentation Slide Outline (2–3 Slides for Member C)
+## Part 3: Ready-to-Use Slide Content (3 Slides for Member C)
 
-- **Slide 1 — State-Based Testing & Transition Matrix:**
-  - Show the 4-state account lifecycle (`Unverified → Verified ↔ Suspended → Closed`) and key matrix rows (valid transitions with guards vs. blocked illegal transitions like `Appeal` from `Closed`).
-  - Highlight the Suspended-account test (`ST15`) and the **2 defects discovered in `Account.java`** (allows deposit in `Suspended` and transactions in `Unverified`).
-- **Slide 2 — Mutation Testing Design (Tasks 1 & 2):**
-  - Summary of the 10-case JUnit 5 suite (`AccountTest.java`) covering 100% of branches in `Account.java`.
-  - Compact table of the 8 manual mutants (`M1`–`M8`: boundary, status checks, arithmetic operators, and 1 equivalent mutant).
-- **Slide 3 — Mutation Results & Score (Tasks 3 & 4):**
-  - Kill matrix showing every non-equivalent mutant caught (highlighting how `MT09: withdraw(1000)` uniquely kills boundary mutant `M4`).
-  - Final Mutation Score: **100%** (`7 / (8 - 1)`), proving strong fault-detection power.
+### Slide 1 — State-Based Testing (Account Lifecycle)
+- **What was tested:** All 4 states (`Unverified`, `Verified`, `Suspended`, `Closed`), all 4 triggers (`Verify`, `Violation`, `AdminAction`, `Appeal`), illegal transitions (e.g. `Appeal` from `Closed`), and state-dependent actions (`deposit`, `withdraw`, `transfer`).
+- **Suspended Account Question:** `withdraw()` and `transfer()` are blocked and leave balances untouched; read-only status/balance view stays active until `"Appeal"` restores `Verified`.
+- **3 Real Defects Found in `banking.Account`:**
+  1. `deposit()` succeeds in `Suspended` (violates View-Only spec).
+  2. `deposit()`, `withdraw()`, and `transfer()` all succeed in `Unverified`.
+  3. `transfer()` allows sending money into a `Suspended` target account.
+
+### Slide 2 — Mutation Testing Design (Tasks 1 & 2)
+- **Task 1 Test Suite (`AccountTest.java`):** 11 JUnit 5 tests covering valid deposit/withdraw, `0` and negative amounts, overdraft, exact-balance withdrawal, `Suspended`, `Closed`, and post-operation balance assertions (**100% branch coverage** on `Account.java`).
+- **Task 2 Manual Mutants (`M1`–`M8`):** Isolated in `banking.mutants` (original `Account.java` untouched):
+  - Boundary mutations (`M1`: `<=` → `<`, `M4`: `>` → `>=`)
+  - Missing status checks (`M2`, `M5`, `M7`)
+  - Wrong arithmetic operators (`M3`: `+=` → `-=`, `M6`: `-=` → `+=`)
+  - Equivalent relational swap (`M8`: `amount > balance` → `balance < amount`)
+
+### Slide 3 — Mutation Results & Score (Tasks 3 & 4)
+- **Results (`MutationExecutionTest.java`):**
+  - **7 Killed (`M1`–`M7`)** — notably, boundary mutant `M4` is uniquely killed by `MT09` (`withdraw(1000)` when `balance == 1000`).
+  - **0 Survived** non-equivalent mutants.
+  - **1 Equivalent (`M8`)** — mathematically identical for all finite numbers.
+- **Final Mutation Score:** `100 × 7 / (8 − 1) = 100%` (strong fault-detection suite).
