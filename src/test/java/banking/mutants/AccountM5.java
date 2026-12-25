@@ -1,29 +1,37 @@
-package com.banking.mutants;
+package banking.mutants;
 
 /**
  * Mutant M5 - Withdrawal status check (Suspended)
- * Original: if (status.equals("Closed") || status.equals("Suspended")) return false;
- * Mutated:  if (status.equals("Closed")) return false;
+ * Original: if (status.equals("Closed") || status.equals("Suspended") || amount <= 0) {
+ * Mutated:  if (status.equals("Closed") || amount <= 0) {
  * Defect:   Removes Suspended-status check, allowing withdrawals from Suspended accounts.
  */
 public class AccountM5 implements MutantAccount {
+    private String accountNumber;
     private double balance;
     private String status;
 
-    public AccountM5(double initialBalance, String initialStatus) {
+    public AccountM5(String accountNumber, double initialBalance, String initialStatus) {
+        this.accountNumber = accountNumber;
         this.balance = initialBalance;
         this.status = initialStatus;
     }
 
     public boolean deposit(double amount) {
-        if (status.equals("Closed") || amount <= 0) return false;
+        if (status.equals("Closed") || amount <= 0) {
+            return false;
+        }
         balance += amount;
         return true;
     }
 
     public boolean withdraw(double amount) {
-        if (status.equals("Closed")) return false; // MUTATED: removed Suspended check
-        if (amount > balance) return false;
+        if (status.equals("Closed") || amount <= 0) { // MUTATED: removed Suspended check
+            return false;
+        }
+        if (amount > balance) {
+            return false;
+        }
         balance -= amount;
         return true;
     }

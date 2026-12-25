@@ -1,4 +1,4 @@
-package com.banking.mutants;
+package banking.mutants;
 
 /**
  * Mutant M3 - Deposit calculation
@@ -7,23 +7,31 @@ package com.banking.mutants;
  * Defect:   Subtracts deposit amount from balance instead of adding it.
  */
 public class AccountM3 implements MutantAccount {
+    private String accountNumber;
     private double balance;
     private String status;
 
-    public AccountM3(double initialBalance, String initialStatus) {
+    public AccountM3(String accountNumber, double initialBalance, String initialStatus) {
+        this.accountNumber = accountNumber;
         this.balance = initialBalance;
         this.status = initialStatus;
     }
 
     public boolean deposit(double amount) {
-        if (status.equals("Closed") || amount <= 0) return false;
+        if (status.equals("Closed") || amount <= 0) {
+            return false;
+        }
         balance -= amount; // MUTATED: += changed to -=
         return true;
     }
 
     public boolean withdraw(double amount) {
-        if (status.equals("Closed") || status.equals("Suspended")) return false;
-        if (amount > balance) return false;
+        if (status.equals("Closed") || status.equals("Suspended") || amount <= 0) {
+            return false;
+        }
+        if (amount > balance) {
+            return false;
+        }
         balance -= amount;
         return true;
     }

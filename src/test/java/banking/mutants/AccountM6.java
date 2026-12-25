@@ -1,4 +1,4 @@
-package com.banking.mutants;
+package banking.mutants;
 
 /**
  * Mutant M6 - Withdrawal calculation
@@ -7,23 +7,31 @@ package com.banking.mutants;
  * Defect:   Adds withdrawn amount to balance instead of subtracting it.
  */
 public class AccountM6 implements MutantAccount {
+    private String accountNumber;
     private double balance;
     private String status;
 
-    public AccountM6(double initialBalance, String initialStatus) {
+    public AccountM6(String accountNumber, double initialBalance, String initialStatus) {
+        this.accountNumber = accountNumber;
         this.balance = initialBalance;
         this.status = initialStatus;
     }
 
     public boolean deposit(double amount) {
-        if (status.equals("Closed") || amount <= 0) return false;
+        if (status.equals("Closed") || amount <= 0) {
+            return false;
+        }
         balance += amount;
         return true;
     }
 
     public boolean withdraw(double amount) {
-        if (status.equals("Closed") || status.equals("Suspended")) return false;
-        if (amount > balance) return false;
+        if (status.equals("Closed") || status.equals("Suspended") || amount <= 0) {
+            return false;
+        }
+        if (amount > balance) {
+            return false;
+        }
         balance += amount; // MUTATED: -= changed to +=
         return true;
     }
