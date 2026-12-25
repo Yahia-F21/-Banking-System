@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 class BankingIntegrationTest {
 
@@ -95,5 +96,58 @@ class BankingIntegrationTest {
     void missingAccountHandlesDepositAndWithdrawalSafely() {
         assertEquals("Deposit failed: Invalid amount or account closed", controller.handleDeposit("MISSING", 50.0));
         assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount", controller.handleWithdrawal("MISSING", 50.0));
+    }
+
+    // ---------- Mockito Service-Mocking Integration Tests ----------
+
+    @Test
+    void mockedServiceVerifiesDepositDelegationAndGuiMessages() {
+        AccountService mockService = mock(AccountService.class);
+        ClientController mockedController = new ClientController(mockService);
+
+        when(mockService.processDeposit("ACC-1001", 250.0)).thenReturn(true);
+        when(mockService.processDeposit("ACC-1003", 100.0)).thenReturn(false);
+
+        assertEquals("Deposit successful", mockedController.handleDeposit("ACC-1001", 250.0));
+        assertEquals("Deposit failed: Invalid amount or account closed", mockedController.handleDeposit("ACC-1003", 100.0));
+
+        verify(mockService).processDeposit("ACC-1001", 250.0);
+        verify(mockService).processDeposit("ACC-1003", 100.0);
+    }
+
+    @Test
+    void mockedServiceVerifiesWithdrawalDelegationAndGuiMessages() {
+        AccountService mockService = mock(AccountService.class);
+        ClientController mockedController = new ClientController(mockService);
+
+        when(mockService.processWithdrawal("ACC-1001", 100.0)).thenReturn(true);
+        when(mockService.processWithdrawal("ACC-1002", 50.0)).thenReturn(false);
+
+        assertEquals("Withdrawal successful", mockedController.handleWithdrawal("ACC-1001", 100.0));
+        assertEquals(
+                "Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
+                mockedController.handleWithdrawal("ACC-1002", 50.0)
+        );
+
+        verify(mockService).processWithdrawal("ACC-1001", 100.0);
+        verify(mockService).processWithdrawal("ACC-1002", 50.0);
+    }
+
+    @Test
+    void mockedServiceVerifiesTransferFlowAndGuiMessage() {
+        AccountService mockService = mock(AccountService.class);
+        ClientController mockedController = new ClientController(mockService);
+        Account src = new Account("ACC-1001", 1000.0, "Verified");
+        Account dst = new Account("ACC-1005", 200.0, "Verified");
+
+        when(mockService.findAccount("ACC-1001")).thenReturn(src);
+        when(mockService.findAccount("ACC-1005")).thenReturn(dst);
+
+        assertEquals("Transfer successful", mockedController.handleTransfer("ACC-1001", "ACC-1005", 300.0));
+        assertEquals(700.0, src.getBalance(), 1e-6);
+        assertEquals(500.0, dst.getBalance(), 1e-6);
+
+        verify(mockService).findAccount("ACC-1001");
+        verify(mockService).findAccount("ACC-1005");
     }
 }

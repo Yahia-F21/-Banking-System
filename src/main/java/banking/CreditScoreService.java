@@ -59,11 +59,11 @@ public class CreditScoreService {
     }
 
     public boolean isEligible(int creditScore, double amount, String accountStatus) {
-        checkScoreRange(creditScore);
-
         if (accountStatus.equals("Suspended") || accountStatus.equals("Closed")) {
             return false;
         }
+
+        checkScoreRange(creditScore);
 
         if (amount <= 500.0) {
             return true;
@@ -73,11 +73,11 @@ public class CreditScoreService {
     }
 
     public String getDecisionMessage(int creditScore, double amount, String accountStatus) {
-        checkScoreRange(creditScore);
-
         if (accountStatus.equals("Suspended") || accountStatus.equals("Closed")) {
             return "Transaction denied: Account is not active.";
         }
+
+        checkScoreRange(creditScore);
 
         if (amount > 500.0 && creditScore < 600) {
             return "Transaction denied: Credit score below 600 threshold for high-value requests.";

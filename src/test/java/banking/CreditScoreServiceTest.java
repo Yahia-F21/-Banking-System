@@ -75,4 +75,14 @@ class CreditScoreServiceTest {
         assertTrue(service.isEligible(300, 250.0, "Verified"));
         assertEquals("Transaction approved.", service.getDecisionMessage(300, 250.0, "Verified"));
     }
+
+    @Test
+    void inactiveAccountRejectedImmediatelyRegardlessOfCreditScore() {
+        // Rule 1: Closed/Suspended must return false immediately regardless of credit score
+        assertFalse(service.isEligible(200, 100.0, "Closed"));
+        assertEquals("Transaction denied: Account is not active.", service.getDecisionMessage(200, 100.0, "Closed"));
+
+        assertFalse(service.isEligible(900, 750.0, "Suspended"));
+        assertEquals("Transaction denied: Account is not active.", service.getDecisionMessage(900, 750.0, "Suspended"));
+    }
 }
