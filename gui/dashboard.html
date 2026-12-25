@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Client Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="box">
+    <h1>Client Dashboard</h1>
+    <p>Client Name: <span id="clientName"></span></p>
+    <p>Account Number: <span id="accountNumber"></span></p>
+    <p>Balance: <span id="balance"></span></p>
+    <p>Status: <span id="statusLabel"></span></p>
+
+    <label for="amount">Amount ($)</label>
+    <input type="text" id="amount">
+    <div class="error" id="amountError"></div>
+
+    <label for="targetAccount">Target Account Number (for transfer)</label>
+    <input type="text" id="targetAccount" placeholder="ACC-1005">
+    <div class="error" id="targetError"></div>
+
+    <button id="depositButton" onclick="doDeposit()">Deposit</button>
+    <button id="withdrawButton" onclick="doWithdraw()">Withdraw</button>
+    <button id="transferButton" onclick="doTransfer()">Transfer</button>
+    <button id="statementButton" onclick="showStatement()">View Statement</button>
+
+    <div class="notification" id="notification"></div>
+    <ul id="statement"></ul>
+    <button id="logoutButton" onclick="logout()">Logout</button>
+  </div>
+
+  <script src="bank.js"></script>
+  <script>
+    const clientId = sessionStorage.getItem("clientId");
+    if (clientId === null) window.location.href = "login.html";
+
+    // Show the account and enable or disable the buttons by status
+    function showAccount() {
+      const account = findAccount(loadAccounts(), clientId);
+      document.getElementById("clientName").textContent = account.name;
+      document.getElementById("accountNumber").textContent = account.number;
+      document.getElementById("balance").textContent = "$" + account.balance.toFixed(2);
+
+      const label = document.getElementById("statusLabel");
+      label.textContent = account.status;
+      label.className = "status " + account.status;
+
+      const verified = account.status === "Verified";
+      const suspended = account.status === "Suspended";
+      document.getElementById("depositButton").disabled = !(verified || suspended);
+      document.getElementById("withdrawButton").disabled = !verified;
+      document.getElementById("transferButton").disabled = !verified;
+    }
+
+    // Returns the amount as a number, or null when the input is not valid
+    function readAmount() {
+      const text = document.getElementById("amount").value;
+      let error = "";
+      if (text === "") error = "Amount cannot be blank.";
+      else if (isNaN(text)) error = "Amount must be a number.";
+      else if (Number(text) <= 0) error = "Amount must be greater than zero.";
+      document.getElementById("amountError").textContent = error;
+      document.getElementById("targetError").textContent = "";
+      if (error !== "") {
+        notify("", "");
+        return null;
+      }
+      return Number(text);
+    }
+
+    function notify(message, type) {
+      const box = document.getElementById("notification");
+      box.textContent = message;
+      box.className = "notification " + type;
+    }
+
+    function doDeposit() {
+      const amount = readAmount();
+      if (amount === null) return;
+      const accounts = loadAccounts();
+      const account = findAccount(accounts, clientId);
+      if (deposit(account, amount)) {
+        account.statement.push("Deposit $" + amount.toFixed(2));
+        saveAccounts(accounts);
+        notify("Deposit successful", "success");
+      } else {
+        notify("Deposit failed: Invalid amount or account closed", "fail");
+      }
+      showAccount();
+    }
+
+    function doWithdraw() {
+      const amount = readAmount();
+      if (amount === null) return;
+      const accounts = loadAccounts();
+      const account = findAccount(accounts, clientId);
+      if (withdraw(account, amount)) {
+        account.statement.push("Withdraw $" + amount.toFixed(2));
+        saveAccounts(accounts);
+        notify("Withdrawal successful", "success");
+      } else {
+        notify("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount", "fail");
+      }
+      showAccount();
+    }
+
+    function doTransfer() {
+      const amount = readAmount();
+      if (amount === null) return;
+      const targetNumber = document.getElementById("targetAccount").value;
+      if (targetNumber === "") {
+        document.getElementById("targetError").textContent = "Target account cannot be blank.";
+        return;
+      }
+      const accounts = loadAccounts();
+      const account = findAccount(accounts, clientId);
+      const target = findAccount(accounts, targetNumber);
+      if (target === null) {
+        notify("Transfer failed: Account not found", "fail");
+        return;
+      }
+      if (transfer(account, target, amount)) {
+        account.statement.push("Transfer $" + amount.toFixed(2) + " to " + targetNumber);
+        saveAccounts(accounts);
+        notify("Transfer successful", "success");
+      } else {
+        notify("Transfer failed: Check status, balance, or transfer limit ($1,000.00)", "fail");
+      }
+      showAccount();
+    }
+
+    function showStatement() {
+      const account = findAccount(loadAccounts(), clientId);
+      const list = document.getElementById("statement");
+      list.innerHTML = "";
+      if (account.statement.length === 0) list.innerHTML = "<li>No transactions yet</li>";
+      for (let i = 0; i < account.statement.length; i++) {
+        const item = document.createElement("li");
+        item.textContent = account.statement[i];
+        list.appendChild(item);
+      }
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    // When the admin changes the status in another tab, refresh this page
+    window.addEventListener("storage", showAccount);
+
+    if (clientId !== null) showAccount();
+  </script>
+</body>
+</html>

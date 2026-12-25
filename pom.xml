@@ -15,17 +15,22 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <maven.compiler.release>21</maven.compiler.release>
+        <!-- 17 so the project builds on JDK 17 and on JDK 21 -->
+        <maven.compiler.release>17</maven.compiler.release>
+
+        <!-- Tests tagged "defect" fail on purpose, so the normal run skips them.
+             Run them with: mvnw test -Pdefects -->
+        <excludedGroups>defect</excludedGroups>
 
         <!-- Dependency Versions -->
         <junit.jupiter.version>5.11.4</junit.jupiter.version>
         <mockito.version>5.14.2</mockito.version>
-        <selenium.version>4.27.0</selenium.version>
+        <selenium.version>4.45.0</selenium.version>
 
         <!-- Plugin Versions -->
         <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
         <maven.surefire.plugin.version>3.5.2</maven.surefire.plugin.version>
-        <jacoco.plugin.version>0.8.12</jacoco.plugin.version>
+        <jacoco.plugin.version>0.8.13</jacoco.plugin.version>
         <pitest.plugin.version>1.17.3</pitest.plugin.version>
         <pitest.junit5.plugin.version>1.2.1</pitest.junit5.plugin.version>
     </properties>
@@ -53,7 +58,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Selenium WebDriver (Optional Automated UI Testing) -->
+        <!-- Selenium WebDriver (UI Testing) -->
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
             <artifactId>selenium-java</artifactId>
@@ -81,7 +86,7 @@
                 <version>${maven.surefire.plugin.version}</version>
             </plugin>
 
-            <!-- JaCoCo Code Coverage Report (Branch & Line Coverage) -->
+            <!-- JaCoCo Code Coverage Report (target/site/jacoco/index.html) -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -118,4 +123,16 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvnw test -Pdefects : runs only the tests that show the defects -->
+        <profile>
+            <id>defects</id>
+            <properties>
+                <groups>defect</groups>
+                <excludedGroups></excludedGroups>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+        </profile>
+    </profiles>
 </project>

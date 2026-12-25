@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bank Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="box">
+    <h1>Bank Login</h1>
+
+    <label for="clientId">Client ID</label>
+    <input type="text" id="clientId" placeholder="ACC-1001">
+    <div class="error" id="clientIdError"></div>
+
+    <label for="password">Password / PIN</label>
+    <input type="password" id="password">
+    <div class="error" id="passwordError"></div>
+
+    <label>Role</label>
+    <label class="radio"><input type="radio" name="role" id="roleClient" value="Client"> Client</label>
+    <label class="radio"><input type="radio" name="role" id="roleAdmin" value="Administrator"> Administrator</label>
+    <div class="error" id="roleError"></div>
+
+    <button id="loginButton" onclick="login()">Login</button>
+    <div class="notification" id="notification"></div>
+  </div>
+
+  <script src="bank.js"></script>
+  <script>
+    function checkClientId(id) {
+      if (id === "") return "Client ID cannot be blank.";
+      if (!/^ACC-[0-9]{4}$/.test(id)) return "Invalid format. Expected format: ACC-XXXX.";
+      return "";
+    }
+
+    function checkPassword(password) {
+      if (password.length < 4) return "Password must be at least 4 characters long.";
+      if (password.length > 8) return "Password cannot exceed 8 characters.";
+      if (!/^[A-Za-z0-9]+$/.test(password)) return "Password must contain alphanumeric characters only.";
+      return "";
+    }
+
+    function login() {
+      const id = document.getElementById("clientId").value;
+      const password = document.getElementById("password").value;
+      const isClient = document.getElementById("roleClient").checked;
+      const isAdmin = document.getElementById("roleAdmin").checked;
+
+      const idError = checkClientId(id);
+      const passwordError = checkPassword(password);
+      let roleError = "";
+      if (!isClient && !isAdmin) roleError = "Please select a user role.";
+
+      document.getElementById("clientIdError").textContent = idError;
+      document.getElementById("passwordError").textContent = passwordError;
+      document.getElementById("roleError").textContent = roleError;
+
+      if (idError !== "" || passwordError !== "" || roleError !== "") return;
+
+      if (isAdmin) {
+        sessionStorage.setItem("role", "Administrator");
+        window.location.href = "admin.html";
+        return;
+      }
+
+      if (findAccount(loadAccounts(), id) === null) {
+        const box = document.getElementById("notification");
+        box.textContent = "Login failed: Account not found";
+        box.className = "notification fail";
+        return;
+      }
+      sessionStorage.setItem("role", "Client");
+      sessionStorage.setItem("clientId", id);
+      window.location.href = "dashboard.html";
+    }
+  </script>
+</body>
+</html>

@@ -21,33 +21,46 @@ A Java + Maven testing project for a simplified banking system covering **Black-
 
 ```text
 Banking System Testing/
-├── pom.xml                                        # Java 21 + JUnit 5, Mockito, Selenium, JaCoCo, PITest
+├── pom.xml                                        # Java 17+ / JUnit 5, Mockito, Selenium, JaCoCo, PITest
 ├── mvnw / mvnw.cmd                                # Maven Wrapper (Maven 3.9.9)
+├── gui/                                           # Member A: login.html, dashboard.html, admin.html
 ├── docs/
+│   ├── Member_A_Report.docx                       # Member A report section
+│   ├── reference/                                 # Original combined Java source (not compiled)
+│   ├── cfg/                                       # Member A Control Flow Graphs
+│   ├── coverage/                                  # Member A coverage report (PDF, text, HTML)
+│   ├── screenshots/                               # Member A screenshots for the UI bug list
 │   └── MemberB_Report.md                          # Member B tables, matrices, defects, mutation score & slides
 └── src/
-    ├── main/java/banking/                         # Official provided source classes (do not edit Account.java)
+    ├── main/java/banking/                         # Shared official provided source
     │   ├── Account.java                           # Bank account: deposit, withdraw, transfer, updateStatus
     │   ├── AccountService.java                    # Account lookup & transaction service
-    │   ├── ClientController.java                  # Controller coordinating GUI actions & daily transfer limit
-    │   └── TransactionProcessor.java              # White-box testing target (validateTransactionMetrics)
+    │   ├── ClientController.java                  # GUI action coordination & transfer limit
+    │   └── TransactionProcessor.java              # White-box testing target
     └── test/java/banking/
-        ├── AccountTest.java                       # Mutation Task 1 JUnit suite (also used for Account coverage)
-        ├── StateBasedTest.java                    # State-based transitions, actions, lifecycle & defect tests
+        ├── BlackBoxTest.java                      # Member A: EP and BVA
+        ├── WhiteBoxTest.java                      # Member A: paths and branches
+        ├── UiTest.java / UiHelper.java            # Member A: Selenium
+        ├── CodeDefectsTest.java                   # Member A: intentional failing defect tests
+        ├── UiDefectsTest.java                     # Member A: intentional failing UI defect tests
+        ├── AccountTest.java                       # Member B: mutation baseline (11 tests)
+        ├── StateBasedTest.java                    # Member B: state-based & defect documentation (18 tests)
         └── mutants/
-            ├── MutantAccount.java                 # Test-only interface for executing mutants
-            ├── AccountM1.java ... AccountM8.java  # Manual mutants (M1–M7 killed, M8 equivalent)
-            └── MutationExecutionTest.java         # Runs Task 1 suite across M1–M8 & verifies Mutation Score
+            ├── MutantAccount.java                 # Test-only interface
+            ├── AccountM1.java ... AccountM8.java    # Manual mutants (M1–M7 killed, M8 equivalent)
+            └── MutationExecutionTest.java         # Member B: mutation execution & score
 ```
 
-> **Rule for all teammates:** Keep `src/main/java/banking/Account.java` unmodified so mutation tests and coverage baselines stay consistent.
+> **Rule for all teammates:** Keep the shared provided source in `src/main/java/banking/` unmodified so testing baselines stay consistent. Member A's original combined source is preserved in `docs/reference/BankingSystemCodePackage.java` as a reference only; compiling it alongside the four shared classes would create duplicate class definitions. Member A's checked-in coverage reports describe the original combined-source run.
 
 ---
 
 ## Prerequisites
 
-- **Java 21 (JDK 21)** with `JAVA_HOME` configured
+- **JDK 17 or newer** with `JAVA_HOME` configured
 - **Maven** (or use the included Maven Wrapper `./mvnw` / `.\mvnw.cmd`)
+- **Google Chrome** (for the Selenium UI tests)
+- Internet for the first run (it downloads the dependencies)
 
 ---
 
@@ -59,11 +72,23 @@ Banking System Testing/
 ```
 *(macOS/Linux: `./mvnw test`)*
 
+Tests tagged `defect` fail on purpose, so the normal run skips them.
+
+### Run only the defect tests (they fail on purpose)
+```powershell
+.\mvnw.cmd test -Pdefects
+```
+Each one checks a requirement that the code or the page does not follow.
+In the VS Code Testing panel, `CodeDefectsTest` and `UiDefectsTest` are red. This is normal.
+
 ### Run individual test classes
 ```powershell
-.\mvnw.cmd test -Dtest=AccountTest             # Mutation Task 1 (11 tests)
-.\mvnw.cmd test -Dtest=StateBasedTest          # State-Based Testing (18 tests)
-.\mvnw.cmd test -Dtest=MutationExecutionTest   # Mutation Tasks 3 & 4 (10 tests)
+.\mvnw.cmd test -Dtest=BlackBoxTest            # Member A: Black-Box (39 tests)
+.\mvnw.cmd test -Dtest=WhiteBoxTest            # Member A: White-Box (40 tests)
+.\mvnw.cmd test -Dtest=UiTest                  # Member A: UI with Selenium (24 tests)
+.\mvnw.cmd test -Dtest=AccountTest             # Member B: Mutation Task 1 (11 tests)
+.\mvnw.cmd test -Dtest=StateBasedTest          # Member B: State-Based Testing (18 tests)
+.\mvnw.cmd test -Dtest=MutationExecutionTest   # Member B: Mutation Tasks 3 & 4 (10 tests)
 ```
 
 ### View the JaCoCo Code Coverage Report
@@ -80,6 +105,25 @@ Reports are generated under `target/pit-reports/`.
 
 ---
 
+## Member A: Try the Pages by Hand
+
+Open `gui/login.html` in Chrome. Any password of 4 to 8 letters or digits works.
+
+| Client ID | Name | Status | Balance |
+| --- | --- | --- | --- |
+| ACC-1001 | John Doe | Verified | $1000 |
+| ACC-1002 | Sara Ali | Suspended | $500 |
+| ACC-1003 | Omar Hassan | Closed | $300 |
+| ACC-1004 | Mona Adel | Unverified | $0 |
+| ACC-1005 | Ali Samir | Verified | $5000 |
+
+For the admin page, choose Administrator with any ID like ACC-9000.
+To put the demo data back, open the browser console (F12) and run
+`localStorage.clear()`, then refresh.
+
+---
+
 ## Documentation
 
+- **Member A (Black-Box, White-Box & UI Testing):** [`docs/Member_A_Report.docx`](docs/Member_A_Report.docx)
 - **Member B (State-Based & Mutation Testing):** [`docs/MemberB_Report.md`](docs/MemberB_Report.md)
