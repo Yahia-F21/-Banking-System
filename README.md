@@ -105,6 +105,46 @@ Reports are generated under `target/pit-reports/`.
 
 ---
 
+## Verified Run (Linux, JDK 17)
+
+The suite was run for real while preparing this README, not just documented. Environment: Temurin JDK 17.0.21.1, Maven Wrapper 3.9.9, Google Chrome 159, Linux x86-64, headless X server for the Selenium tests.
+
+```
+$ JAVA_HOME=/path/to/jdk-17 ./mvnw -B test
+...
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in banking.AccountTest
+[INFO] Tests run: 6,  Failures: 0, Errors: 0, Skipped: 0 -- in banking.BankingIntegrationTest
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0 -- in banking.BlackBoxTest
+[INFO] Tests run: 8,  Failures: 0, Errors: 0, Skipped: 0 -- in banking.CreditScoreServiceTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0 -- in banking.StateBasedTest (5 nested classes)
+[INFO] Tests run: 4,  Failures: 0, Errors: 0, Skipped: 0 -- in banking.TopDownBottomUpTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0 -- in banking.UiTest
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0 -- in banking.WhiteBoxTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- in banking.mutants.MutationExecutionTest
+[INFO]
+[INFO] Tests run: 160, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  27.451 s
+```
+
+The full console output is saved in [`docs/test-run.log`](docs/test-run.log).
+
+JaCoCo, from the same run (`./mvnw test jacoco:report`):
+
+| Metric | Coverage |
+| --- | --- |
+| Instructions | 99.2% (384/387) |
+| Branches | 100% (87/87) |
+| Lines | 99.0% (96/97) |
+| Methods | 95.8% (23/24) |
+
+Per class, lines covered: `Account` 36/36, `AccountService` 15/15, `ClientController` 20/20, `CreditScoreService` 16/16, `TransactionProcessor` 9/10 (one line uncovered).
+
+Two things worth knowing about that run: the 24 Selenium tests really drove Chrome (`UiTest` took 14.7 s of the 27 s total), and Selenium prints a harmless warning that no CDP build matches Chrome 159. `CodeDefectsTest` and `UiDefectsTest` are not in the totals because the default profile skips the `defect` tag, exactly as described above; run `-Pdefects` to see them fail on purpose.
+
+---
+
+
 ## Member A: Try the Pages by Hand
 
 Open `gui/login.html` in Chrome. Any password of 4 to 8 letters or digits works.
