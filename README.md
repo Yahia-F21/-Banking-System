@@ -127,7 +127,7 @@ $ JAVA_HOME=/path/to/jdk-17 ./mvnw -B test
 [INFO] Total time:  27.451 s
 ```
 
-The full console output is saved in [`docs/test-run.log`](docs/test-run.log).
+The full console output is saved in [`test-run.log`](test-run.log) at the repo root.
 
 JaCoCo, from the same run (`./mvnw test jacoco:report`):
 
